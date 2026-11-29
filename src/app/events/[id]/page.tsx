@@ -5,9 +5,14 @@ import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useEvent } from '@/hooks/useEvents';
 import { useCreateBooking } from '@/hooks/useBookings';
+import { useFavorites } from '@/context/FavoritesContext';
+import { useToast } from '@/components/ui/toast';
 import { api } from '@/lib/api';
+import { getGoogleCalendarUrl, downloadIcsFile } from '@/lib/calendar';
+import ShareEventModal from '@/components/ShareEventModal';
 import { 
-  Calendar, Clock, MapPin, Armchair, Shirt, Wifi, Car, Star
+  Calendar, Clock, MapPin, Armchair, Shirt, Wifi, Car, Star, Heart, 
+  Share2, CalendarPlus, Download, Check, ShieldCheck, ArrowLeft, ExternalLink 
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -26,6 +31,8 @@ export default function EventDetails() {
   const params = useParams();
   const router = useRouter();
   const { isLoggedIn } = useAuth();
+  const { toast } = useToast();
+  const { isFavorite, toggleFavorite } = useFavorites();
   
   const eventId = params.id as string;
   
@@ -49,6 +56,9 @@ export default function EventDetails() {
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
+
+  // Share Modal state
+  const [shareOpen, setShareOpen] = useState(false);
 
   // Book mutation
   const createBooking = useCreateBooking();
@@ -105,7 +115,7 @@ export default function EventDetails() {
   if (isLoading) {
     return (
       <div className="max-w-7xl mx-auto px-6 py-24 text-center text-slate-400">
-        <div className="loader-spinner w-10 h-10 border-4 border-slate-900 border-t-indigo-500 rounded-full animate-spin mx-auto mb-4" />
+        <div className="w-10 h-10 border-4 border-slate-900 border-t-indigo-500 rounded-full animate-spin mx-auto mb-4" />
         <p>Loading event information...</p>
       </div>
     );
@@ -121,6 +131,7 @@ export default function EventDetails() {
 
   const banner = evt.bannerUrl || 'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?q=80&w=1000';
   const highlights = evt.eventHighlight || {};
+  const favorited = isFavorite(evt.id);
 
   const handleBookingOpen = () => {
     if (!isLoggedIn) {
@@ -144,10 +155,18 @@ export default function EventDetails() {
 
       if (res.success && res.data) {
         setBookingOpen(false);
+        toast({
+          title: 'Booking Confirmed!',
+          description: 'Your seat pass has been reserved successfully.',
+        });
         router.push(`/ticket/${res.data.id}`);
       }
     } catch (err: any) {
-      console.error(err);
+      toast({
+        title: 'Booking Failed',
+        description: err.response?.data?.message || 'Could not complete your booking.',
+        variant: 'destructive',
+      });
     }
   };
 
@@ -172,38 +191,130 @@ export default function EventDetails() {
       });
       if (res.data && res.data.success) {
         setReviewOpen(false);
+        toast({
+          title: 'Review Published',
+          description: 'Thank you for your feedback!',
+        });
         loadReviews();
       }
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to submit review.');
+      toast({
+        title: 'Submission Failed',
+        description: err.response?.data?.message || 'Failed to submit review.',
+        variant: 'destructive',
+      });
     } finally {
       setSubmittingReview(false);
     }
   };
 
+  const handleAddToGoogleCalendar = () => {
+    const url = getGoogleCalendarUrl({
+      title: evt.title,
+      description: (evt.description || evt.about) || undefined,
+      location: evt.location,
+      date: evt.date,
+      time: evt.time,
+    });
+    window.open(url, '_blank');
+  };
+
+  const handleDownloadIcs = () => {
+    downloadIcsFile({
+      title: evt.title,
+      description: (evt.description || evt.about) || undefined,
+      location: evt.location,
+      date: evt.date,
+      time: evt.time,
+    });
+    toast({
+      title: 'Calendar File Downloaded',
+      description: 'Import .ics into Apple Calendar or Outlook to sync.',
+    });
+  };
+
   return (
     <div>
       {/* Hero Banner header */}
-      <section className="relative h-[380px] bg-slate-955 flex items-end py-16 px-6 overflow-hidden">
+      <section className="relative h-[420px] bg-slate-950 flex items-end py-16 px-6 overflow-hidden">
         <img 
           src={banner} 
           alt={evt.title} 
-          className="absolute inset-0 w-full h-full object-cover opacity-30"
+          className="absolute inset-0 w-full h-full object-cover opacity-25 scale-105"
           onError={(e) => { (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?q=80&w=1000'; }}
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-955/20 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
 
         <div className="relative z-10 max-w-7xl mx-auto w-full">
-          <span className="inline-block px-3 py-1 text-xs font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 rounded-full mb-4">
-            {evt.category?.name || 'General'}
-          </span>
+          <div className="flex items-center justify-between gap-4 mb-4">
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => router.back()}
+                className="text-xs text-slate-400 hover:text-white flex items-center gap-1.5 bg-slate-900/60 px-3 py-1.5 rounded-full border border-white/5 cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" /> Back
+              </button>
+              <span className="inline-block px-3 py-1 text-xs font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 rounded-full">
+                {evt.category?.name || 'General'}
+              </span>
+            </div>
+
+            {/* Quick Action buttons */}
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShareOpen(true)}
+                className="border-white/10 hover:bg-white/10 text-white rounded-full text-xs h-9 px-3.5 cursor-pointer"
+              >
+                <Share2 className="w-3.5 h-3.5 mr-1.5" /> Share
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  toggleFavorite({
+                    id: evt.id,
+                    title: evt.title,
+                    bannerUrl: evt.bannerUrl || undefined,
+                    date: evt.date,
+                    time: evt.time,
+                    location: evt.location,
+                    ticketPrice: evt.ticketPrice,
+                    category: evt.category,
+                  });
+                  toast({
+                    title: favorited ? 'Removed from Wishlist' : 'Saved to Wishlist!',
+                    description: favorited ? `Removed "${evt.title}"` : `Added "${evt.title}" to saved events.`,
+                  });
+                }}
+                className={`border-white/10 text-white rounded-full text-xs h-9 px-3.5 cursor-pointer ${
+                  favorited ? 'bg-pink-500/20 text-pink-400 border-pink-500/30' : 'hover:bg-white/10'
+                }`}
+              >
+                <Heart className={`w-3.5 h-3.5 mr-1.5 ${favorited ? 'fill-pink-500 text-pink-500' : ''}`} />
+                {favorited ? 'Saved' : 'Wishlist'}
+              </Button>
+            </div>
+          </div>
+
           <h1 className="text-3xl md:text-5xl font-extrabold text-white mb-6 leading-tight max-w-4xl tracking-tight">
             {evt.title}
           </h1>
 
           <div className="flex flex-col sm:flex-row gap-4 sm:gap-10 text-slate-300 text-sm md:text-base font-semibold">
-            <div className="flex items-center gap-2"><Calendar className="w-5 h-5 text-indigo-500" /> {new Date(evt.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</div>
-            <div className="flex items-center gap-2"><Clock className="w-5 h-5 text-indigo-500" /> {evt.time}</div>
+            <div className="flex items-center gap-2">
+              <Calendar className="w-5 h-5 text-indigo-400" /> 
+              {new Date(evt.date).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}
+            </div>
+            <div className="flex items-center gap-2">
+              <Clock className="w-5 h-5 text-indigo-400" /> 
+              {evt.time}
+            </div>
+            <div className="flex items-center gap-2">
+              <MapPin className="w-5 h-5 text-indigo-400" /> 
+              {evt.location}
+            </div>
           </div>
 
           {/* Countdown Clock */}
@@ -275,10 +386,45 @@ export default function EventDetails() {
               </div>
             </div>
 
+            {/* Calendar & Schedule integration bar */}
+            <div className="bg-slate-900/40 border border-white/5 rounded-2xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+                  <CalendarPlus className="w-5 h-5" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-bold text-white">Save Date to Calendar</h4>
+                  <p className="text-xs text-slate-400">Get automatic alerts and keep your schedule synchronized.</p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <Button
+                  onClick={handleAddToGoogleCalendar}
+                  variant="outline"
+                  size="sm"
+                  className="border-white/10 hover:bg-white/5 text-xs text-slate-200 cursor-pointer flex-1 sm:flex-initial"
+                >
+                  <ExternalLink className="w-3.5 h-3.5 mr-1 text-indigo-400" /> Google Calendar
+                </Button>
+                <Button
+                  onClick={handleDownloadIcs}
+                  variant="outline"
+                  size="sm"
+                  className="border-white/10 hover:bg-white/5 text-xs text-slate-200 cursor-pointer flex-1 sm:flex-initial"
+                >
+                  <Download className="w-3.5 h-3.5 mr-1 text-indigo-400" /> iCal (.ics)
+                </Button>
+              </div>
+            </div>
+
             {/* Reviews list */}
             <div className="bg-slate-900/20 border border-white/5 rounded-2xl p-8 backdrop-blur-xl">
               <div className="flex justify-between items-center pb-4 border-b border-white/5 mb-6">
-                <h2 className="text-xl font-bold text-white">Attendee Reviews</h2>
+                <div>
+                  <h2 className="text-xl font-bold text-white">Attendee Reviews</h2>
+                  <p className="text-xs text-slate-400 mt-0.5">{reviews.length} feedback submissions</p>
+                </div>
                 <Button variant="outline" size="sm" onClick={handleReviewOpen} className="border-white/10 hover:bg-white/5 text-white cursor-pointer">
                   Write a Review
                 </Button>
@@ -318,13 +464,14 @@ export default function EventDetails() {
 
           {/* Right sticky tickets checkouts */}
           <aside>
-            <div className="bg-slate-900/40 border border-white/5 rounded-2xl p-8 sticky top-24 backdrop-blur-xl flex flex-col gap-6">
+            <div className="bg-slate-900/40 border border-white/5 rounded-2xl p-8 sticky top-24 backdrop-blur-xl flex flex-col gap-6 shadow-2xl">
               
               <div>
                 <p className="text-xs uppercase font-bold text-slate-500 tracking-wider mb-1">Ticket Price</p>
                 <h3 className="text-3xl font-extrabold text-pink-500">
                   {evt.ticketPrice > 0 ? `${new Intl.NumberFormat('en-BD', { style: 'currency', currency: 'BDT', minimumFractionDigits: 0 }).format(evt.ticketPrice)}` : 'Free Entry'}
                 </h3>
+                <span className="text-[11px] text-slate-500 block mt-1">Includes instant QR boarding pass</span>
               </div>
 
               <div className="border-t border-white/5 pt-4 flex flex-col gap-4">
@@ -344,6 +491,11 @@ export default function EventDetails() {
                     </p>
                   </div>
                 </div>
+              </div>
+
+              <div className="flex items-center gap-2 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs">
+                <ShieldCheck className="w-4 h-4 flex-shrink-0" />
+                <span>100% Guaranteed Official Pass & Gate Verification</span>
               </div>
 
               <Button 
@@ -393,7 +545,7 @@ export default function EventDetails() {
             <div className="flex flex-col gap-2">
               <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Payment Method</label>
               <Select value={paymentMethod} onValueChange={(val) => setPaymentMethod(val ?? 'CARD')}>
-                <SelectTrigger className="bg-slate-955 border-white/5 text-white">
+                <SelectTrigger className="bg-slate-950 border-white/5 text-white">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="bg-slate-900 border-white/10 text-slate-300">
@@ -472,6 +624,17 @@ export default function EventDetails() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* SHARE MODAL */}
+      <ShareEventModal
+        open={shareOpen}
+        onOpenChange={setShareOpen}
+        event={{
+          title: evt.title,
+          description: (evt.description || evt.about) || undefined,
+          location: evt.location,
+        }}
+      />
     </div>
   );
 }

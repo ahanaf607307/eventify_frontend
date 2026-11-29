@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from '@/context/AuthContext';
+import { FavoritesProvider } from '@/context/FavoritesContext';
 import { Toaster } from '@/components/ui/toast';
 
 interface ProvidersProps {
@@ -27,8 +28,10 @@ export default function Providers({ children }: ProvidersProps) {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        {children}
-        <Toaster />
+        <FavoritesProvider>
+          {children}
+          <Toaster />
+        </FavoritesProvider>
       </AuthProvider>
     </QueryClientProvider>
   );

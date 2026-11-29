@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Rocket } from 'lucide-react';
+import { Rocket, Heart, Globe, MessageCircle, Send, Share2 } from 'lucide-react';
 
 export default function Footer() {
   const pathname = usePathname();
@@ -14,7 +14,7 @@ export default function Footer() {
   if (isDashboard || isTicket) return null;
 
   return (
-    <footer className="bg-slate-955 border-t border-white/5 py-16 mt-auto">
+    <footer className="bg-slate-950 border-t border-white/5 py-16 mt-auto">
       <div className="max-w-7xl mx-auto px-6">
         
         <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-12">
@@ -25,20 +25,20 @@ export default function Footer() {
               <span>Eventify</span>
             </Link>
             <p className="text-slate-400 text-sm max-w-sm mb-6 leading-relaxed">
-              Discover and book tickets for the most popular upcoming concerts, technology conferences, sports tournaments, and webinars globally.
+              Discover and book tickets for premier live concerts, tech summits, championships, and interactive masterclasses globally.
             </p>
-            <div className="flex gap-4">
-              <a href="#" className="w-9 h-9 rounded-full bg-slate-900 border border-white/5 hover:bg-indigo-500 hover:text-white transition-all duration-300 flex items-center justify-center text-slate-400">
-                <i className="fa-brands fa-facebook-f"></i>
+            <div className="flex gap-3">
+              <a href="#" aria-label="Global Community" className="w-9 h-9 rounded-full bg-slate-900 border border-white/5 hover:bg-indigo-500 hover:text-white transition-all duration-300 flex items-center justify-center text-slate-400">
+                <Globe className="w-4 h-4" />
               </a>
-              <a href="#" className="w-9 h-9 rounded-full bg-slate-900 border border-white/5 hover:bg-indigo-500 hover:text-white transition-all duration-300 flex items-center justify-center text-slate-400">
-                <i className="fa-brands fa-x-twitter"></i>
+              <a href="#" aria-label="Community Chat" className="w-9 h-9 rounded-full bg-slate-900 border border-white/5 hover:bg-indigo-500 hover:text-white transition-all duration-300 flex items-center justify-center text-slate-400">
+                <MessageCircle className="w-4 h-4" />
               </a>
-              <a href="#" className="w-9 h-9 rounded-full bg-slate-900 border border-white/5 hover:bg-indigo-500 hover:text-white transition-all duration-300 flex items-center justify-center text-slate-400">
-                <i className="fa-brands fa-instagram"></i>
+              <a href="#" aria-label="Announcements" className="w-9 h-9 rounded-full bg-slate-900 border border-white/5 hover:bg-indigo-500 hover:text-white transition-all duration-300 flex items-center justify-center text-slate-400">
+                <Send className="w-4 h-4" />
               </a>
-              <a href="#" className="w-9 h-9 rounded-full bg-slate-900 border border-white/5 hover:bg-indigo-500 hover:text-white transition-all duration-300 flex items-center justify-center text-slate-400">
-                <i className="fa-brands fa-linkedin-in"></i>
+              <a href="#" aria-label="Social Share" className="w-9 h-9 rounded-full bg-slate-900 border border-white/5 hover:bg-indigo-500 hover:text-white transition-all duration-300 flex items-center justify-center text-slate-400">
+                <Share2 className="w-4 h-4" />
               </a>
             </div>
           </div>
@@ -57,20 +57,23 @@ export default function Footer() {
 
           <div>
             <h4 className="text-white font-semibold mb-6 relative after:content-[''] after:absolute after:left-0 after:-bottom-1.5 after:w-8 after:h-0.5 after:bg-indigo-500">
-              Support
+              Attendee Trust
             </h4>
             <ul className="flex flex-col gap-3 text-sm text-slate-400">
-              <li><a href="#" className="hover:text-white hover:pl-1 transition-all">Contact Support</a></li>
-              <li><a href="#" className="hover:text-white hover:pl-1 transition-all">Privacy Policy</a></li>
-              <li><a href="#" className="hover:text-white hover:pl-1 transition-all">Terms & Conditions</a></li>
-              <li><a href="#" className="hover:text-white hover:pl-1 transition-all">FAQs</a></li>
+              <li><Link href="/events" className="hover:text-white hover:pl-1 transition-all">100% Verified Entry</Link></li>
+              <li><Link href="/events" className="hover:text-white hover:pl-1 transition-all">Instant QR Delivery</Link></li>
+              <li><Link href="/events" className="hover:text-white hover:pl-1 transition-all">Encrypted Payments</Link></li>
+              <li><Link href="/events" className="hover:text-white hover:pl-1 transition-all">Calendar Scheduling</Link></li>
             </ul>
           </div>
 
         </div>
 
-        <div className="border-t border-white/5 pt-8 text-center text-slate-500 text-sm">
-          <p>&copy; {new Date().getFullYear()} Eventify Ltd. All Rights Reserved. Built with ❤️ for outstanding events.</p>
+        <div className="border-t border-white/5 pt-8 text-center text-slate-500 text-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+          <p>&copy; {new Date().getFullYear()} Eventify Ltd. All Rights Reserved.</p>
+          <p className="flex items-center gap-1.5 text-xs text-slate-400">
+            Crafted with <Heart className="w-3.5 h-3.5 text-pink-500 fill-pink-500" /> for unforgettable live experiences.
+          </p>
         </div>
 
       </div>

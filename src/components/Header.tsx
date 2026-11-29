@@ -4,9 +4,11 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { useFavorites } from '@/context/FavoritesContext';
 import { useMyNotifications } from '@/hooks/useNotifications';
+import SavedEventsDrawer from '@/components/SavedEventsDrawer';
 import { 
-  Rocket, Bell, Menu, LayoutDashboard, UserCog, LogOut, ChevronDown, Calendar, Tag, ShieldAlert
+  Rocket, Bell, Menu, LayoutDashboard, UserCog, LogOut, ChevronDown, Calendar, Tag, ShieldAlert, Heart
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -22,7 +24,9 @@ export default function Header() {
   const router = useRouter();
   const pathname = usePathname();
   const { user, isLoggedIn, logout } = useAuth();
+  const { favoriteCount } = useFavorites();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [favoritesOpen, setFavoritesOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
   // Notifications query
@@ -86,10 +90,24 @@ export default function Header() {
           )}
         </nav>
 
-        {/* Right Auth controls */}
-        <div className="flex items-center gap-4">
+        {/* Right Auth & Utility controls */}
+        <div className="flex items-center gap-3 md:gap-4">
+          {/* Wishlist / Saved Events button */}
+          <button
+            onClick={() => setFavoritesOpen(true)}
+            className="relative p-2 text-slate-400 hover:text-pink-400 transition-colors cursor-pointer rounded-full hover:bg-white/5"
+            title="Saved Events Wishlist"
+          >
+            <Heart className={`w-5 h-5 ${favoriteCount > 0 ? 'fill-pink-500/30 text-pink-500' : ''}`} />
+            {favoriteCount > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-pink-500 text-white rounded-full flex items-center justify-center text-[9px] font-extrabold shadow-sm shadow-pink-500/50">
+                {favoriteCount}
+              </span>
+            )}
+          </button>
+
           {isLoggedIn && user ? (
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3 md:gap-4">
               {/* Notification icon */}
               <Link href="/dashboard#notifications" className="relative p-2 text-slate-400 hover:text-white transition-colors">
                 <Bell className="w-5 h-5" />
@@ -174,6 +192,16 @@ export default function Header() {
           >
             Explore Events
           </Link>
+          <button
+            onClick={() => {
+              setMobileMenuOpen(false);
+              setFavoritesOpen(true);
+            }}
+            className="flex items-center gap-2 font-semibold py-2 text-slate-300 hover:text-pink-400 transition-colors text-left cursor-pointer"
+          >
+            <Heart className="w-4 h-4 text-pink-500" />
+            <span>Saved Wishlist ({favoriteCount})</span>
+          </button>
           {isLoggedIn ? (
             <Link 
               href="/dashboard" 
@@ -193,6 +221,9 @@ export default function Header() {
           )}
         </div>
       )}
+
+      {/* Slide-over Saved Events Modal */}
+      <SavedEventsDrawer open={favoritesOpen} onOpenChange={setFavoritesOpen} />
     </header>
   );
 }

@@ -217,6 +217,18 @@ function Toaster({
 const createToastManager = ToastPrimitive.createToastManager
 const useToastManager = ToastPrimitive.useToastManager
 
+function useToast() {
+  return {
+    toast: (opts: { title: string; description?: string; variant?: 'destructive' | 'default' }) => {
+      toast.add({
+        title: opts.title,
+        description: opts.description,
+        type: opts.variant === 'destructive' ? 'error' : 'success',
+      });
+    },
+  };
+}
+
 export {
   Toaster,
   Toast,
@@ -231,4 +243,5 @@ export {
   createToastManager,
   toast,
   useToastManager,
+  useToast,
 }
