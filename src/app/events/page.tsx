@@ -18,6 +18,84 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 
+const DEFAULT_CATALOG_EVENTS = [
+  {
+    id: 'evt-ai-summit-2026',
+    title: 'Global AI & Deep Tech Leadership Summit 2026',
+    category: { name: 'Technology' },
+    bannerUrl: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=1000',
+    date: '2026-12-15T09:00:00.000Z',
+    time: '09:30 AM - 05:00 PM',
+    location: 'Bangabandhu International Conference Centre (BICC), Dhaka',
+    ticketPrice: 2500,
+    status: 'UPCOMING',
+  },
+  {
+    id: 'evt-neon-music-fest',
+    title: 'Echoes Neon Horizon Music Festival & DJ Arena',
+    category: { name: 'Concert' },
+    bannerUrl: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=1000',
+    date: '2026-12-22T17:00:00.000Z',
+    time: '05:00 PM - 11:30 PM',
+    location: 'Army Stadium, Banani, Dhaka',
+    ticketPrice: 1800,
+    status: 'UPCOMING',
+  },
+  {
+    id: 'evt-founders-masterclass',
+    title: 'NextGen Startup Founders & Venture Masterclass',
+    category: { name: 'Business' },
+    bannerUrl: 'https://images.unsplash.com/photo-1515187029135-18ee286d815b?q=80&w=1000',
+    date: '2026-12-28T10:00:00.000Z',
+    time: '10:00 AM - 04:00 PM',
+    location: 'Radisson Blu Water Garden, Airport Road, Dhaka',
+    ticketPrice: 3500,
+    status: 'UPCOMING',
+  },
+  {
+    id: 'evt-esports-championship',
+    title: 'Apex Champions Grand Finals & Gaming Expo',
+    category: { name: 'Esports' },
+    bannerUrl: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?q=80&w=1000',
+    date: '2027-01-08T14:00:00.000Z',
+    time: '02:00 PM - 09:00 PM',
+    location: 'ICCB Hall 4, Bashundhara, Dhaka',
+    ticketPrice: 850,
+    status: 'UPCOMING',
+  },
+  {
+    id: 'evt-cloud-devops-bootcamp',
+    title: 'Kubernetes, Cloud Architecture & DevOps Hands-on',
+    category: { name: 'Workshop' },
+    bannerUrl: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?q=80&w=1000',
+    date: '2027-01-14T09:00:00.000Z',
+    time: '09:00 AM - 06:00 PM',
+    location: 'The Westin Dhaka, Gulshan 2',
+    ticketPrice: 4200,
+    status: 'UPCOMING',
+  },
+  {
+    id: 'evt-creative-design-conf',
+    title: 'DesignCraft Global UX, Product & Motion Conference',
+    category: { name: 'Design' },
+    bannerUrl: 'https://images.unsplash.com/photo-1523580494863-6f3031224c94?q=80&w=1000',
+    date: '2027-01-20T11:00:00.000Z',
+    time: '11:00 AM - 06:30 PM',
+    location: 'Sheraton Dhaka, Banani',
+    ticketPrice: 1500,
+    status: 'UPCOMING',
+  },
+];
+
+const DEFAULT_CATEGORIES = [
+  { id: 'cat-tech', name: 'Technology & AI', slug: 'tech' },
+  { id: 'cat-music', name: 'Live Concerts', slug: 'concert' },
+  { id: 'cat-business', name: 'Business & Startups', slug: 'business' },
+  { id: 'cat-esports', name: 'Esports & Gaming', slug: 'esports' },
+  { id: 'cat-workshops', name: 'Workshops & Bootcamps', slug: 'workshop' },
+  { id: 'cat-design', name: 'Design & Creative', slug: 'design' },
+];
+
 function EventsCatalogContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -96,7 +174,8 @@ function EventsCatalogContent() {
     router.push('/events');
   };
 
-  const selectedCategoryName = categories?.find(c => c.id === category || c.slug === category)?.name;
+  const categoriesList = categories && categories.length > 0 ? categories : DEFAULT_CATEGORIES;
+  const selectedCategoryName = categoriesList?.find(c => c.id === category || c.slug === category)?.name;
 
   const hasActiveFilters = Boolean(
     search || 
@@ -106,8 +185,9 @@ function EventsCatalogContent() {
     (status && status !== 'ALL')
   );
 
-  const events = eventsRes?.data || [];
-  const meta = eventsRes?.meta || { total: 0, totalPages: 1 };
+  const apiEvents = eventsRes?.data || [];
+  const events = apiEvents.length > 0 ? apiEvents : (!hasActiveFilters ? DEFAULT_CATALOG_EVENTS : []);
+  const meta = eventsRes?.meta || { total: events.length, totalPages: 1 };
 
   return (
     <div className="max-w-7xl mx-auto px-6 py-12">
@@ -154,7 +234,7 @@ function EventsCatalogContent() {
                 </SelectTrigger>
                 <SelectContent className="bg-slate-900 border-white/10 text-slate-300">
                   <SelectItem value="ALL">All Categories</SelectItem>
-                  {categories?.map((cat) => (
+                  {categoriesList?.map((cat) => (
                     <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
                   ))}
                 </SelectContent>

@@ -11,13 +11,14 @@ export interface NotificationData {
   createdAt: string;
 }
 
-export function useMyNotifications() {
+export function useMyNotifications(enabled: boolean = true) {
   return useQuery<NotificationData[]>({
     queryKey: ['notifications'],
     queryFn: async () => {
       const res = await api.get('/notifications/my-notifications');
       return res.data.data;
     },
+    enabled,
   });
 }
 

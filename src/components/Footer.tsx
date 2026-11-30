@@ -45,25 +45,27 @@ export default function Footer() {
 
           <div>
             <h4 className="text-white font-semibold mb-6 relative after:content-[''] after:absolute after:left-0 after:-bottom-1.5 after:w-8 after:h-0.5 after:bg-indigo-500">
-              Quick Links
+              Explore & Events
             </h4>
             <ul className="flex flex-col gap-3 text-sm text-slate-400">
               <li><Link href="/" className="hover:text-white hover:pl-1 transition-all">Home</Link></li>
-              <li><Link href="/events" className="hover:text-white hover:pl-1 transition-all">Browse Events</Link></li>
-              <li><Link href="/login" className="hover:text-white hover:pl-1 transition-all">Login Portal</Link></li>
-              <li><Link href="/dashboard" className="hover:text-white hover:pl-1 transition-all">Dashboard</Link></li>
+              <li><Link href="/events" className="hover:text-white hover:pl-1 transition-all">All Events</Link></li>
+              <li><Link href="/events?category=tech" className="hover:text-white hover:pl-1 transition-all">Tech Conferences</Link></li>
+              <li><Link href="/events?category=music" className="hover:text-white hover:pl-1 transition-all">Live Concerts</Link></li>
+              <li><Link href="/dashboard" className="hover:text-white hover:pl-1 transition-all">Attendee Dashboard</Link></li>
             </ul>
           </div>
 
           <div>
             <h4 className="text-white font-semibold mb-6 relative after:content-[''] after:absolute after:left-0 after:-bottom-1.5 after:w-8 after:h-0.5 after:bg-indigo-500">
-              Attendee Trust
+              Company
             </h4>
             <ul className="flex flex-col gap-3 text-sm text-slate-400">
-              <li><Link href="/events" className="hover:text-white hover:pl-1 transition-all">100% Verified Entry</Link></li>
-              <li><Link href="/events" className="hover:text-white hover:pl-1 transition-all">Instant QR Delivery</Link></li>
-              <li><Link href="/events" className="hover:text-white hover:pl-1 transition-all">Encrypted Payments</Link></li>
-              <li><Link href="/events" className="hover:text-white hover:pl-1 transition-all">Calendar Scheduling</Link></li>
+              <li><Link href="/about" className="hover:text-white hover:pl-1 transition-all">About Us</Link></li>
+              <li><Link href="/contact" className="hover:text-white hover:pl-1 transition-all">Contact Us</Link></li>
+              <li><Link href="/login" className="hover:text-white hover:pl-1 transition-all">Sign In / Register</Link></li>
+              <li><Link href="/privacy" className="hover:text-white hover:pl-1 transition-all">Privacy Policy</Link></li>
+              <li><Link href="/terms" className="hover:text-white hover:pl-1 transition-all">Terms & Conditions</Link></li>
             </ul>
           </div>
 

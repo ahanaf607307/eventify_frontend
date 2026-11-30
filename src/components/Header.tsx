@@ -29,8 +29,8 @@ export default function Header() {
   const [favoritesOpen, setFavoritesOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
-  // Notifications query
-  const { data: notifications } = useMyNotifications();
+  // Notifications query (only for logged-in user)
+  const { data: notifications } = useMyNotifications(isLoggedIn);
   const unreadCount = notifications ? notifications.filter(n => !n.isRead).length : 0;
 
   useEffect(() => {
@@ -67,7 +67,7 @@ export default function Header() {
         </Link>
 
         {/* Desktop Navigation Links */}
-        <nav className="hidden md:flex items-center gap-8">
+        <nav className="hidden md:flex items-center gap-7">
           <Link 
             href="/" 
             className={`font-medium transition-colors hover:text-white ${isHome ? 'text-white' : 'text-slate-400'}`}
@@ -79,6 +79,18 @@ export default function Header() {
             className={`font-medium transition-colors hover:text-white ${isEvents ? 'text-white' : 'text-slate-400'}`}
           >
             Explore Events
+          </Link>
+          <Link 
+            href="/about" 
+            className={`font-medium transition-colors hover:text-white ${pathname === '/about' ? 'text-white' : 'text-slate-400'}`}
+          >
+            About Us
+          </Link>
+          <Link 
+            href="/contact" 
+            className={`font-medium transition-colors hover:text-white ${pathname === '/contact' ? 'text-white' : 'text-slate-400'}`}
+          >
+            Contact
           </Link>
           {isLoggedIn && (
             <Link 
@@ -191,6 +203,18 @@ export default function Header() {
             className={`font-semibold py-2 transition-colors ${isEvents ? 'text-indigo-400' : 'text-slate-300'}`}
           >
             Explore Events
+          </Link>
+          <Link 
+            href="/about" 
+            className={`font-semibold py-2 transition-colors ${pathname === '/about' ? 'text-indigo-400' : 'text-slate-300'}`}
+          >
+            About Us
+          </Link>
+          <Link 
+            href="/contact" 
+            className={`font-semibold py-2 transition-colors ${pathname === '/contact' ? 'text-indigo-400' : 'text-slate-300'}`}
+          >
+            Contact
           </Link>
           <button
             onClick={() => {

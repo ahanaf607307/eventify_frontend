@@ -50,8 +50,9 @@ api.interceptors.response.use(
     }
 
     const isAuthRequest = originalRequest.url?.includes('/auth/login') || originalRequest.url?.includes('/auth/refresh-token');
+    const hasStoredToken = typeof window !== 'undefined' && Boolean(localStorage.getItem(CONFIG.AUTH_STORAGE_KEY));
 
-    if (error.response.status === 401 && !originalRequest._retry && !isAuthRequest) {
+    if (error.response.status === 401 && !originalRequest._retry && !isAuthRequest && hasStoredToken) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
@@ -94,7 +95,7 @@ api.interceptors.response.use(
         // Refresh failed, clean session state
         localStorage.removeItem(CONFIG.AUTH_STORAGE_KEY);
         localStorage.removeItem(CONFIG.USER_STORAGE_KEY);
-        if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
+        if (typeof window !== 'undefined' && window.location.pathname.startsWith('/dashboard')) {
           window.location.href = '/login?expired=true';
         }
         return Promise.reject(refreshError);
