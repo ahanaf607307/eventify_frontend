@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/context/AuthContext';
+import { useFavorites } from '@/context/FavoritesContext';
+import { useToast } from '@/components/ui/toast';
 import { useDashboardOverview } from '@/hooks/useDashboard';
 import { useMyBookings, useAllBookings, useCancelBooking, useVerifyTicket, useUpdateBookingStatus, useDeleteBooking } from '@/hooks/useBookings';
 import { useEvents, useCreateEvent, useUpdateEvent, useDeleteEvent } from '@/hooks/useEvents';
@@ -14,7 +16,8 @@ import { useRouter } from 'next/navigation';
 import { 
   LayoutDashboard, Ticket, Bell, User, Camera, Calendar, Tag, ShieldCheck, 
   Users, Activity, Star, LogOut, Search, Settings, Plus, Edit, Trash, 
-  Upload, CheckCircle, XCircle, Info, ShieldAlert, BadgeInfo
+  Upload, CheckCircle, XCircle, Info, ShieldAlert, BadgeInfo, Heart,
+  Download, FileSpreadsheet, MapPin, Clock, ArrowRight, Filter, Sparkles
 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -28,9 +31,19 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 export default function DashboardPortal() {
   const router = useRouter();
   const { user, logout, refreshUser } = useAuth();
+  const { toast } = useToast();
+  const { favorites, removeFavorite, clearFavorites } = useFavorites();
 
   // Navigation tab state
   const [activeTab, setActiveTab] = useState('overview');
+
+  // Filter states for My Bookings
+  const [bookingSearch, setBookingSearch] = useState('');
+  const [bookingStatusFilter, setBookingStatusFilter] = useState('ALL');
+
+  // Filter states for All Bookings (Admin/Manager)
+  const [allBookingSearch, setAllBookingSearch] = useState('');
+  const [allBookingStatusFilter, setAllBookingStatusFilter] = useState('ALL');
 
   // Queries
   const { data: overviewRes, refetch: refetchOverview } = useDashboardOverview();
@@ -177,6 +190,48 @@ export default function DashboardPortal() {
     );
   }
 
+  // Export Bookings to CSV
+  const exportBookingsCsv = (data: any[], filenamePrefix: string) => {
+    if (!data || data.length === 0) {
+      toast({
+        title: 'No Data to Export',
+        description: 'There are no booking records available for export.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    const headers = ['Booking Code', 'Event Title', 'Attendee Name', 'Attendee Email', 'Seats', 'Total Price (BDT)', 'Payment Method', 'Payment Status', 'Booking Status', 'Booking Date'];
+    const rows = data.map((b) => [
+      `"${b.bookingCode || ''}"`,
+      `"${(b.event?.title || '').replace(/"/g, '""')}"`,
+      `"${(b.user?.name || '').replace(/"/g, '""')}"`,
+      `"${(b.user?.email || '').replace(/"/g, '""')}"`,
+      b.seatCount || 1,
+      b.totalAmount || 0,
+      `"${b.paymentMethod || ''}"`,
+      `"${b.paymentStatus || ''}"`,
+      `"${b.status || ''}"`,
+      `"${new Date(b.createdAt).toLocaleDateString()} ${new Date(b.createdAt).toLocaleTimeString()}"`,
+    ]);
+
+    const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `${filenamePrefix}_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    toast({
+      title: 'CSV Export Generated',
+      description: `Exported ${data.length} records successfully.`,
+    });
+  };
+
   // Update profile
   const saveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -194,11 +249,18 @@ export default function DashboardPortal() {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       if (res.data && res.data.success) {
-        alert('Profile details updated successfully!');
+        toast({
+          title: 'Profile Updated',
+          description: 'Your profile details have been updated successfully.',
+        });
         refreshUser();
       }
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to update profile.');
+      toast({
+        title: 'Update Failed',
+        description: err.response?.data?.message || 'Failed to update profile.',
+        variant: 'destructive',
+      });
     } finally {
       setProfileSaving(false);
     }
@@ -236,8 +298,16 @@ export default function DashboardPortal() {
       await cancelBooking.mutateAsync({ id });
       refetchMyBookings();
       refetchOverview();
+      toast({
+        title: 'Booking Cancelled',
+        description: 'The booking was cancelled successfully.',
+      });
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to cancel booking.');
+      toast({
+        title: 'Cancellation Failed',
+        description: err.response?.data?.message || 'Failed to cancel booking.',
+        variant: 'destructive',
+      });
     }
   };
 
@@ -316,16 +386,28 @@ export default function DashboardPortal() {
         await api.patch(`/events/${editEventId}`, formData, {
           headers: { 'Content-Type': 'multipart/form-data' },
         });
+        toast({
+          title: 'Event Updated',
+          description: `Event "${evtTitle}" updated successfully.`,
+        });
       } else {
         await api.post('/events', formData, {
           headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        toast({
+          title: 'Event Published',
+          description: `New event "${evtTitle}" created and live.`,
         });
       }
       setEventModalOpen(false);
       refetchEvents();
       refetchOverview();
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to save event.');
+      toast({
+        title: 'Save Failed',
+        description: err.response?.data?.message || 'Failed to save event.',
+        variant: 'destructive',
+      });
     }
   };
 
@@ -344,15 +426,27 @@ export default function DashboardPortal() {
         await api.patch(`/event-category/${editCatId}`, formData, {
           headers: { 'Content-Type': 'multipart/form-data' },
         });
+        toast({
+          title: 'Category Updated',
+          description: `Category "${catName}" updated successfully.`,
+        });
       } else {
         await api.post('/event-category', formData, {
           headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        toast({
+          title: 'Category Created',
+          description: `Category "${catName}" added successfully.`,
         });
       }
       setCatModalOpen(false);
       refetchCategories();
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to save category.');
+      toast({
+        title: 'Save Failed',
+        description: err.response?.data?.message || 'Failed to save category.',
+        variant: 'destructive',
+      });
     }
   };
 
@@ -371,8 +465,16 @@ export default function DashboardPortal() {
     try {
       await deleteCategory.mutateAsync(id);
       refetchCategories();
+      toast({
+        title: 'Category Deleted',
+        description: 'The event category has been removed.',
+      });
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to delete category.');
+      toast({
+        title: 'Delete Failed',
+        description: err.response?.data?.message || 'Failed to delete category.',
+        variant: 'destructive',
+      });
     }
   };
 
@@ -383,8 +485,16 @@ export default function DashboardPortal() {
       await deleteEvent.mutateAsync(id);
       refetchEvents();
       refetchOverview();
+      toast({
+        title: 'Event Deleted',
+        description: 'The event was successfully deleted.',
+      });
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to delete event.');
+      toast({
+        title: 'Delete Failed',
+        description: err.response?.data?.message || 'Failed to delete event.',
+        variant: 'destructive',
+      });
     }
   };
 
@@ -400,9 +510,16 @@ export default function DashboardPortal() {
       setBroadcastOpen(false);
       setBroadTitle('');
       setBroadMessage('');
-      alert('Broadcast notification sent successfully!');
+      toast({
+        title: 'Broadcast Dispatched',
+        description: 'Alert message sent to all targeted recipients.',
+      });
     } catch (err: any) {
-      alert(err.response?.data?.message || 'Failed to send broadcast.');
+      toast({
+        title: 'Broadcast Failed',
+        description: err.response?.data?.message || 'Failed to send broadcast.',
+        variant: 'destructive',
+      });
     }
   };
 
@@ -410,6 +527,8 @@ export default function DashboardPortal() {
   const sidebarItems = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'bookings', label: 'My Bookings', icon: Ticket, roles: ['USER'] },
+    { id: 'wishlist', label: 'Saved Wishlist', icon: Heart, roles: ['USER'] },
+    { id: 'all-bookings', label: 'Attendee Roster', icon: FileSpreadsheet, roles: ['MANAGER', 'SYSTEM_OWNER'] },
     { id: 'staff-scanner', label: 'Ticket Scanner', icon: Camera, roles: ['STAFF', 'MANAGER', 'SYSTEM_OWNER'] },
     { id: 'manage-events', label: 'Manage Events', icon: Calendar, roles: ['MANAGER', 'SYSTEM_OWNER'] },
     { id: 'manage-categories', label: 'Event Categories', icon: Tag, roles: ['SYSTEM_OWNER'] },
@@ -580,13 +699,24 @@ export default function DashboardPortal() {
                     Account Settings
                   </Button>
                   
+                  {user.role === 'USER' && (
+                    <>
+                      <Button variant="outline" className="border-pink-500/20 bg-pink-500/5 hover:bg-pink-500/10 text-pink-400 py-6 cursor-pointer" onClick={() => setActiveTab('wishlist')}>
+                        <Heart className="w-4.5 h-4.5 mr-2" /> Saved Wishlist
+                      </Button>
+                      <Button variant="outline" className="border-indigo-500/20 bg-indigo-500/5 hover:bg-indigo-500/10 text-indigo-400 py-6 cursor-pointer" onClick={() => setActiveTab('bookings')}>
+                        <Ticket className="w-4.5 h-4.5 mr-2" /> My Gate Passes
+                      </Button>
+                    </>
+                  )}
+
                   {['MANAGER', 'SYSTEM_OWNER'].includes(user.role) && (
                     <>
                       <Button className="bg-indigo-500 hover:bg-indigo-600 py-6 font-bold cursor-pointer" onClick={openCreateEvent}>
                         <Plus className="w-4.5 h-4.5 mr-2" /> Add Event
                       </Button>
-                      <Button variant="outline" className="border-indigo-500/20 bg-indigo-500/5 hover:bg-indigo-500/10 text-indigo-400 py-6 cursor-pointer" onClick={() => setBroadcastOpen(true)}>
-                        <Bell className="w-4.5 h-4.5 mr-2" /> Broadcast alert
+                      <Button variant="outline" className="border-indigo-500/20 bg-indigo-500/5 hover:bg-indigo-500/10 text-indigo-400 py-6 cursor-pointer" onClick={() => setActiveTab('all-bookings')}>
+                        <FileSpreadsheet className="w-4.5 h-4.5 mr-2" /> Attendee Roster
                       </Button>
                     </>
                   )}
@@ -599,9 +729,43 @@ export default function DashboardPortal() {
         {/* MY BOOKINGS PANEL (USER ONLY) */}
         {activeTab === 'bookings' && (
           <div className="flex flex-col gap-8">
-            <div>
-              <h2 className="text-3xl font-extrabold text-white tracking-tight">My Bookings</h2>
-              <p className="text-slate-400 text-xs mt-1">Manage and view your purchased tickets passes.</p>
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+              <div>
+                <h2 className="text-3xl font-extrabold text-white tracking-tight">My Bookings</h2>
+                <p className="text-slate-400 text-xs mt-1">Manage and view your purchased tickets passes.</p>
+              </div>
+              <Button
+                onClick={() => exportBookingsCsv(myBookings || [], 'my_eventify_passes')}
+                variant="outline"
+                size="sm"
+                className="border-white/10 hover:bg-white/5 text-xs text-slate-200 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 mr-1.5 text-indigo-400" /> Export CSV Report
+              </Button>
+            </div>
+
+            {/* Filter controls */}
+            <div className="flex flex-col sm:flex-row gap-3">
+              <div className="relative flex-grow">
+                <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Input
+                  placeholder="Search by event title or booking code..."
+                  value={bookingSearch}
+                  onChange={(e) => setBookingSearch(e.target.value)}
+                  className="pl-9 bg-slate-900/60 border-white/5 text-white text-xs rounded-xl"
+                />
+              </div>
+              <Select value={bookingStatusFilter} onValueChange={(val) => setBookingStatusFilter(val ?? 'ALL')}>
+                <SelectTrigger className="w-full sm:w-[180px] bg-slate-900/60 border-white/5 text-white text-xs rounded-xl">
+                  <SelectValue placeholder="All Statuses" />
+                </SelectTrigger>
+                <SelectContent className="bg-slate-900 border-white/10 text-slate-300">
+                  <SelectItem value="ALL">All Statuses</SelectItem>
+                  <SelectItem value="PENDING">Pending</SelectItem>
+                  <SelectItem value="ATTENDED">Attended</SelectItem>
+                  <SelectItem value="CANCELLED">Cancelled</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="bg-slate-900/20 border border-white/5 rounded-2xl overflow-hidden backdrop-blur-xl">
@@ -617,37 +781,270 @@ export default function DashboardPortal() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {myBookings?.map((b) => (
-                    <TableRow key={b.id} className="border-b border-white/5 hover:bg-white/5">
-                      <TableCell className="font-bold text-slate-200">{b.event?.title}</TableCell>
-                      <TableCell className="font-mono text-pink-500 font-bold">{b.bookingCode}</TableCell>
-                      <TableCell className="text-slate-300 font-semibold">{b.seatCount}</TableCell>
-                      <TableCell className="text-slate-300 font-semibold">
-                        {new Intl.NumberFormat('en-BD', { style: 'currency', currency: 'BDT', minimumFractionDigits: 0 }).format(b.totalAmount)}
-                      </TableCell>
-                      <TableCell>
-                        <span className={`text-[10px] px-2 py-0.5 rounded font-extrabold uppercase tracking-wider ${
-                          b.status === 'ATTENDED' ? 'bg-emerald-500/10 text-emerald-400' : (b.status === 'CANCELLED' ? 'bg-rose-500/10 text-rose-400' : 'bg-amber-500/10 text-amber-400')
-                        }`}>
-                          {b.status}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-right gap-2">
-                        <Button size="sm" variant="ghost" className="text-indigo-400 hover:text-white cursor-pointer" onClick={() => router.push(`/ticket/${b.id}`)}>
-                          View Pass
-                        </Button>
-                        {b.status === 'PENDING' && (
-                          <Button size="sm" variant="ghost" className="text-rose-500 hover:text-rose-400 cursor-pointer" onClick={() => handleCancelBooking(b.id)}>
-                            Cancel
+                  {myBookings
+                    ?.filter((b) => {
+                      const matchesSearch = !bookingSearch || 
+                        (b.event?.title || '').toLowerCase().includes(bookingSearch.toLowerCase()) || 
+                        (b.bookingCode || '').toLowerCase().includes(bookingSearch.toLowerCase());
+                      const matchesStatus = bookingStatusFilter === 'ALL' || b.status === bookingStatusFilter;
+                      return matchesSearch && matchesStatus;
+                    })
+                    .map((b) => (
+                      <TableRow key={b.id} className="border-b border-white/5 hover:bg-white/5">
+                        <TableCell className="font-bold text-slate-200">{b.event?.title}</TableCell>
+                        <TableCell className="font-mono text-pink-500 font-bold">{b.bookingCode}</TableCell>
+                        <TableCell className="text-slate-300 font-semibold">{b.seatCount}</TableCell>
+                        <TableCell className="text-slate-300 font-semibold">
+                          {new Intl.NumberFormat('en-BD', { style: 'currency', currency: 'BDT', minimumFractionDigits: 0 }).format(b.totalAmount)}
+                        </TableCell>
+                        <TableCell>
+                          <span className={`text-[10px] px-2 py-0.5 rounded font-extrabold uppercase tracking-wider ${
+                            b.status === 'ATTENDED' ? 'bg-emerald-500/10 text-emerald-400' : (b.status === 'CANCELLED' ? 'bg-rose-500/10 text-rose-400' : 'bg-amber-500/10 text-amber-400')
+                          }`}>
+                            {b.status}
+                          </span>
+                        </TableCell>
+                        <TableCell className="text-right gap-2">
+                          <Button size="sm" variant="ghost" className="text-indigo-400 hover:text-white cursor-pointer" onClick={() => router.push(`/ticket/${b.id}`)}>
+                            View Pass
                           </Button>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                          {b.status === 'PENDING' && (
+                            <Button size="sm" variant="ghost" className="text-rose-500 hover:text-rose-400 cursor-pointer" onClick={() => handleCancelBooking(b.id)}>
+                              Cancel
+                            </Button>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
                   {(!myBookings || myBookings.length === 0) && (
                     <TableRow>
                       <TableCell colSpan={6} className="text-center py-10 text-slate-500 text-sm">
                         No bookings found. You haven't booked any passes yet.
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+        )}
+
+        {/* SAVED WISHLIST PANEL */}
+        {activeTab === 'wishlist' && (
+          <div className="flex flex-col gap-8">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+              <div>
+                <h2 className="text-3xl font-extrabold text-white tracking-tight flex items-center gap-2.5">
+                  <Heart className="w-7 h-7 text-pink-500 fill-pink-500/20" /> Saved Wishlist
+                </h2>
+                <p className="text-slate-400 text-xs mt-1">Events you have bookmarked to attend or purchase later.</p>
+              </div>
+              {favorites.length > 0 && (
+                <Button
+                  onClick={clearFavorites}
+                  variant="ghost"
+                  size="sm"
+                  className="text-xs text-slate-400 hover:text-rose-400 cursor-pointer"
+                >
+                  <Trash className="w-3.5 h-3.5 mr-1" /> Clear Wishlist
+                </Button>
+              )}
+            </div>
+
+            {favorites.length === 0 ? (
+              <Card className="bg-slate-900/20 border-white/5 p-12 text-center flex flex-col items-center">
+                <div className="w-16 h-16 rounded-full bg-slate-800/60 border border-white/5 flex items-center justify-center text-slate-500 mb-4">
+                  <Heart className="w-8 h-8" />
+                </div>
+                <h3 className="text-lg font-bold text-white mb-2">No Saved Events Yet</h3>
+                <p className="text-slate-400 text-sm max-w-sm mb-6">
+                  Explore trending concerts, conferences, and bootcamps, and tap the heart icon on any card to save it here.
+                </p>
+                <Button onClick={() => router.push('/events')} className="bg-indigo-500 hover:bg-indigo-600 rounded-xl cursor-pointer">
+                  <Sparkles className="w-4 h-4 mr-2" /> Explore Catalog
+                </Button>
+              </Card>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {favorites.map((evt) => (
+                  <Card key={evt.id} className="bg-slate-900/40 border-white/5 overflow-hidden flex flex-col justify-between hover:border-indigo-500/30 transition-all group">
+                    <div>
+                      <div className="relative h-40 bg-slate-800 overflow-hidden">
+                        <img
+                          src={evt.bannerUrl || 'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?q=80&w=1000'}
+                          alt={evt.title}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?q=80&w=1000';
+                          }}
+                        />
+                        <button
+                          onClick={() => {
+                            removeFavorite(evt.id);
+                            toast({
+                              title: 'Removed from Wishlist',
+                              description: `Removed "${evt.title}"`,
+                            });
+                          }}
+                          className="absolute top-3 right-3 p-1.5 rounded-full bg-slate-950/70 border border-white/10 text-pink-400 hover:text-white cursor-pointer transition-colors"
+                          title="Remove from wishlist"
+                        >
+                          <XCircle className="w-4 h-4" />
+                        </button>
+                      </div>
+                      <CardContent className="p-5">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-pink-400 block mb-1">
+                          {evt.category?.name || 'General'}
+                        </span>
+                        <h4
+                          onClick={() => router.push(`/events/${evt.id}`)}
+                          className="font-bold text-white text-base hover:text-indigo-400 cursor-pointer transition-colors line-clamp-1 mb-3"
+                        >
+                          {evt.title}
+                        </h4>
+                        <div className="flex flex-col gap-1.5 text-xs text-slate-400 mb-4">
+                          <span className="flex items-center gap-1.5">
+                            <Calendar className="w-3.5 h-3.5 text-indigo-400" />
+                            {new Date(evt.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                          </span>
+                          <span className="flex items-center gap-1.5 truncate">
+                            <MapPin className="w-3.5 h-3.5 text-indigo-400" />
+                            {evt.location}
+                          </span>
+                        </div>
+                      </CardContent>
+                    </div>
+
+                    <div className="p-5 border-t border-white/5 flex items-center justify-between">
+                      <span className="font-extrabold text-white text-base">
+                        {evt.ticketPrice > 0
+                          ? new Intl.NumberFormat('en-BD', { style: 'currency', currency: 'BDT', minimumFractionDigits: 0 }).format(evt.ticketPrice)
+                          : 'Free'}
+                      </span>
+                      <Button
+                        size="sm"
+                        onClick={() => router.push(`/events/${evt.id}`)}
+                        className="bg-indigo-500 hover:bg-indigo-600 text-xs cursor-pointer"
+                      >
+                        Book Pass <ArrowRight className="w-3 h-3 ml-1" />
+                      </Button>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ALL BOOKINGS / ATTENDEE ROSTER PANEL (MANAGER & SYSTEM OWNER) */}
+        {activeTab === 'all-bookings' && ['MANAGER', 'SYSTEM_OWNER'].includes(user.role) && (
+          <div className="flex flex-col gap-8">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+              <div>
+                <h2 className="text-3xl font-extrabold text-white tracking-tight flex items-center gap-2.5">
+                  <FileSpreadsheet className="w-7 h-7 text-indigo-400" /> Attendee Roster
+                </h2>
+                <p className="text-slate-400 text-xs mt-1">Comprehensive register of all ticket reservations across platform events.</p>
+              </div>
+              <Button
+                onClick={() => exportBookingsCsv(allBookings || [], 'all_attendees_roster')}
+                variant="outline"
+                size="sm"
+                className="border-white/10 hover:bg-white/5 text-xs text-slate-200 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 mr-1.5 text-indigo-400" /> Export Full Roster (CSV)
+              </Button>
+            </div>
+
+            {/* Filter controls */}
+            <div className="flex flex-col sm:flex-row gap-3">
+              <div className="relative flex-grow">
+                <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Input
+                  placeholder="Filter by attendee name, email, booking code, or event title..."
+                  value={allBookingSearch}
+                  onChange={(e) => setAllBookingSearch(e.target.value)}
+                  className="pl-9 bg-slate-900/60 border-white/5 text-white text-xs rounded-xl"
+                />
+              </div>
+              <Select value={allBookingStatusFilter} onValueChange={(val) => setAllBookingStatusFilter(val ?? 'ALL')}>
+                <SelectTrigger className="w-full sm:w-[180px] bg-slate-900/60 border-white/5 text-white text-xs rounded-xl">
+                  <SelectValue placeholder="All Statuses" />
+                </SelectTrigger>
+                <SelectContent className="bg-slate-900 border-white/10 text-slate-300">
+                  <SelectItem value="ALL">All Statuses</SelectItem>
+                  <SelectItem value="PENDING">Pending</SelectItem>
+                  <SelectItem value="ATTENDED">Attended (Checked In)</SelectItem>
+                  <SelectItem value="CANCELLED">Cancelled</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="bg-slate-900/20 border border-white/5 rounded-2xl overflow-hidden backdrop-blur-xl">
+              <Table>
+                <TableHeader className="bg-slate-950/40 border-b border-white/5">
+                  <TableRow>
+                    <TableHead className="text-slate-400 font-bold text-xs uppercase">Attendee</TableHead>
+                    <TableHead className="text-slate-400 font-bold text-xs uppercase">Event</TableHead>
+                    <TableHead className="text-slate-400 font-bold text-xs uppercase">Booking Code</TableHead>
+                    <TableHead className="text-slate-400 font-bold text-xs uppercase">Seats</TableHead>
+                    <TableHead className="text-slate-400 font-bold text-xs uppercase">Total</TableHead>
+                    <TableHead className="text-slate-400 font-bold text-xs uppercase">Payment</TableHead>
+                    <TableHead className="text-slate-400 font-bold text-xs uppercase">Gate Status</TableHead>
+                    <TableHead className="text-right text-slate-400 font-bold text-xs uppercase">Action</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {allBookings
+                    ?.filter((b) => {
+                      const query = allBookingSearch.toLowerCase();
+                      const matchesSearch = !allBookingSearch ||
+                        (b.user?.name || '').toLowerCase().includes(query) ||
+                        (b.user?.email || '').toLowerCase().includes(query) ||
+                        (b.event?.title || '').toLowerCase().includes(query) ||
+                        (b.bookingCode || '').toLowerCase().includes(query);
+                      const matchesStatus = allBookingStatusFilter === 'ALL' || b.status === allBookingStatusFilter;
+                      return matchesSearch && matchesStatus;
+                    })
+                    .map((b) => (
+                      <TableRow key={b.id} className="border-b border-white/5 hover:bg-white/5">
+                        <TableCell>
+                          <p className="font-bold text-white text-sm">{b.user?.name || 'Attendee'}</p>
+                          <p className="text-xs text-slate-400">{b.user?.email}</p>
+                        </TableCell>
+                        <TableCell className="font-semibold text-slate-200 text-sm max-w-[200px] truncate">
+                          {b.event?.title}
+                        </TableCell>
+                        <TableCell className="font-mono text-pink-500 font-bold text-xs">{b.bookingCode}</TableCell>
+                        <TableCell className="text-slate-300 font-semibold text-sm">{b.seatCount}</TableCell>
+                        <TableCell className="text-slate-300 font-semibold text-sm">
+                          {new Intl.NumberFormat('en-BD', { style: 'currency', currency: 'BDT', minimumFractionDigits: 0 }).format(b.totalAmount)}
+                        </TableCell>
+                        <TableCell>
+                          <span className={`text-[10px] px-2 py-0.5 rounded font-extrabold uppercase ${
+                            b.paymentStatus === 'PAID' ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'
+                          }`}>
+                            {b.paymentStatus}
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          <span className={`text-[10px] px-2 py-0.5 rounded font-extrabold uppercase ${
+                            b.status === 'ATTENDED' ? 'bg-emerald-500/10 text-emerald-400' : (b.status === 'CANCELLED' ? 'bg-rose-500/10 text-rose-400' : 'bg-amber-500/10 text-amber-400')
+                          }`}>
+                            {b.status}
+                          </span>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button size="sm" variant="ghost" className="text-indigo-400 hover:text-white cursor-pointer" onClick={() => router.push(`/ticket/${b.id}`)}>
+                            View Pass
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  {(!allBookings || allBookings.length === 0) && (
+                    <TableRow>
+                      <TableCell colSpan={8} className="text-center py-10 text-slate-500 text-sm">
+                        No attendee reservations recorded yet.
                       </TableCell>
                     </TableRow>
                   )}
