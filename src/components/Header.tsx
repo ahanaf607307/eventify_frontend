@@ -93,6 +93,12 @@ export default function Header() {
             Organizers
           </Link>
           <Link 
+            href="/pricing" 
+            className={`font-medium transition-colors hover:text-white ${pathname === '/pricing' ? 'text-white' : 'text-slate-400'}`}
+          >
+            Pricing
+          </Link>
+          <Link 
             href="/about" 
             className={`font-medium transition-colors hover:text-white ${pathname === '/about' ? 'text-white' : 'text-slate-400'}`}
           >
@@ -227,6 +233,12 @@ export default function Header() {
             className={`font-semibold py-2 transition-colors ${pathname === '/organizers' ? 'text-indigo-400' : 'text-slate-300'}`}
           >
             Organizers
+          </Link>
+          <Link 
+            href="/pricing" 
+            className={`font-semibold py-2 transition-colors ${pathname === '/pricing' ? 'text-indigo-400' : 'text-slate-300'}`}
+          >
+            Pricing
           </Link>
           <Link 
             href="/about" 
