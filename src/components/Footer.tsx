@@ -51,6 +51,7 @@ export default function Footer() {
               <li><Link href="/" className="hover:text-white hover:pl-1 transition-all">Home</Link></li>
               <li><Link href="/events" className="hover:text-white hover:pl-1 transition-all">All Events</Link></li>
               <li><Link href="/calendar" className="hover:text-white hover:pl-1 transition-all">Event Calendar</Link></li>
+              <li><Link href="/organizers" className="hover:text-white hover:pl-1 transition-all">Verified Organizers</Link></li>
               <li><Link href="/events?category=tech" className="hover:text-white hover:pl-1 transition-all">Tech Conferences</Link></li>
               <li><Link href="/events?category=music" className="hover:text-white hover:pl-1 transition-all">Live Concerts</Link></li>
               <li><Link href="/dashboard" className="hover:text-white hover:pl-1 transition-all">Attendee Dashboard</Link></li>
