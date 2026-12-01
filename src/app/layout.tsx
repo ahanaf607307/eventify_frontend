@@ -3,6 +3,7 @@ import './globals.css';
 import Providers from '@/components/providers';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
+import ScrollToTop from '@/components/ScrollToTop';
 
 export const metadata: Metadata = {
   title: 'Eventify - Discover & Book Premium Global Events',
@@ -29,6 +30,7 @@ export default function RootLayout({
             {children}
           </main>
           <Footer />
+          <ScrollToTop />
         </Providers>
       </body>
     </html>

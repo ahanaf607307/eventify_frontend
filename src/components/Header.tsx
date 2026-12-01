@@ -7,8 +7,9 @@ import { useAuth } from '@/context/AuthContext';
 import { useFavorites } from '@/context/FavoritesContext';
 import { useMyNotifications } from '@/hooks/useNotifications';
 import SavedEventsDrawer from '@/components/SavedEventsDrawer';
+import CommandPalette from '@/components/CommandPalette';
 import { 
-  Rocket, Bell, Menu, LayoutDashboard, UserCog, LogOut, ChevronDown, Calendar, Tag, ShieldAlert, Heart
+  Rocket, Bell, Menu, LayoutDashboard, UserCog, LogOut, ChevronDown, Calendar, Tag, ShieldAlert, Heart, Search
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -27,6 +28,7 @@ export default function Header() {
   const { favoriteCount } = useFavorites();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [favoritesOpen, setFavoritesOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
   // Notifications query (only for logged-in user)
@@ -121,7 +123,20 @@ export default function Header() {
         </nav>
 
         {/* Right Auth & Utility controls */}
-        <div className="flex items-center gap-3 md:gap-4">
+        <div className="flex items-center gap-2.5 md:gap-3.5">
+          {/* Command Palette Trigger */}
+          <button
+            onClick={() => setSearchOpen(true)}
+            className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/80 border border-white/10 hover:border-indigo-500/50 text-slate-400 hover:text-white transition-all cursor-pointer text-xs"
+            title="Quick Search (Ctrl + K)"
+          >
+            <Search className="w-4 h-4 text-indigo-400" />
+            <span className="hidden lg:inline">Search...</span>
+            <kbd className="hidden lg:inline-block px-1.5 py-0.5 rounded bg-slate-800 border border-white/10 text-[10px] font-mono text-slate-300">
+              ⌘K
+            </kbd>
+          </button>
+
           {/* Wishlist / Saved Events button */}
           <button
             onClick={() => setFavoritesOpen(true)}
@@ -284,6 +299,8 @@ export default function Header() {
 
       {/* Slide-over Saved Events Modal */}
       <SavedEventsDrawer open={favoritesOpen} onOpenChange={setFavoritesOpen} />
+      {/* Global Command Palette Quick Search */}
+      <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} />
     </header>
   );
 }
