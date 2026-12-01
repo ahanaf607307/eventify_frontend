@@ -81,6 +81,12 @@ export default function Header() {
             Explore Events
           </Link>
           <Link 
+            href="/calendar" 
+            className={`font-medium transition-colors hover:text-white ${pathname === '/calendar' ? 'text-white' : 'text-slate-400'}`}
+          >
+            Calendar
+          </Link>
+          <Link 
             href="/about" 
             className={`font-medium transition-colors hover:text-white ${pathname === '/about' ? 'text-white' : 'text-slate-400'}`}
           >
@@ -203,6 +209,12 @@ export default function Header() {
             className={`font-semibold py-2 transition-colors ${isEvents ? 'text-indigo-400' : 'text-slate-300'}`}
           >
             Explore Events
+          </Link>
+          <Link 
+            href="/calendar" 
+            className={`font-semibold py-2 transition-colors ${pathname === '/calendar' ? 'text-indigo-400' : 'text-slate-300'}`}
+          >
+            Calendar
           </Link>
           <Link 
             href="/about" 

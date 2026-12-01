@@ -61,7 +61,7 @@ export function useEvents(params: EventsParams = {}) {
   });
 }
 
-const FALLBACK_EVENTS: Record<string, Partial<EventData>> = {
+export const FALLBACK_EVENTS: Record<string, Partial<EventData>> = {
   'evt-ai-summit-2026': {
     id: 'evt-ai-summit-2026',
     title: 'Global AI & Deep Tech Leadership Summit 2026',
@@ -219,6 +219,8 @@ const FALLBACK_EVENTS: Record<string, Partial<EventData>> = {
     createdAt: new Date().toISOString(),
   },
 };
+
+export const FALLBACK_EVENTS_LIST: EventData[] = Object.values(FALLBACK_EVENTS) as EventData[];
 
 export function useEvent(id: string) {
   return useQuery<EventData>({
