@@ -65,6 +65,7 @@ export default function Footer() {
             </h4>
             <ul className="flex flex-col gap-3 text-sm text-slate-400">
               <li><Link href="/about" className="hover:text-white hover:pl-1 transition-all">About Us</Link></li>
+              <li><Link href="/help" className="hover:text-white hover:pl-1 transition-all">Help Center</Link></li>
               <li><Link href="/contact" className="hover:text-white hover:pl-1 transition-all">Contact Us</Link></li>
               <li><Link href="/login" className="hover:text-white hover:pl-1 transition-all">Sign In / Register</Link></li>
               <li><Link href="/privacy" className="hover:text-white hover:pl-1 transition-all">Privacy Policy</Link></li>

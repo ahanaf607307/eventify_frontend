@@ -12,7 +12,7 @@ import { getGoogleCalendarUrl, downloadIcsFile } from '@/lib/calendar';
 import ShareEventModal from '@/components/ShareEventModal';
 import { 
   Calendar, Clock, MapPin, Armchair, Shirt, Wifi, Car, Star, Heart, 
-  Share2, CalendarPlus, Download, Check, ShieldCheck, ArrowLeft, ExternalLink 
+  Share2, CalendarPlus, Download, Check, ShieldCheck, ArrowLeft, ExternalLink, Tag, Sparkles 
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -48,6 +48,9 @@ export default function EventDetails() {
   // Booking Modal form state
   const [bookingOpen, setBookingOpen] = useState(false);
   const [seatCount, setSeatCount] = useState(1);
+  const [ticketTier, setTicketTier] = useState<'STANDARD' | 'VIP' | 'GROUP'>('STANDARD');
+  const [promoCodeInput, setPromoCodeInput] = useState('');
+  const [appliedPromo, setAppliedPromo] = useState<{ code: string; percent: number } | null>(null);
   const [paymentMethod, setPaymentMethod] = useState('CARD');
   const [bookingNotes, setBookingNotes] = useState('');
   
@@ -139,18 +142,53 @@ export default function EventDetails() {
       return;
     }
     setSeatCount(1);
+    setTicketTier('STANDARD');
+    setPromoCodeInput('');
+    setAppliedPromo(null);
     setPaymentMethod('CARD');
     setBookingNotes('');
     setBookingOpen(true);
   };
 
+  const applyPromoCode = () => {
+    const normalized = promoCodeInput.trim().toUpperCase();
+    const PROMO_CODES: Record<string, number> = {
+      WELCOME10: 10,
+      EVENTIFY15: 15,
+      EARLYBIRD20: 20,
+    };
+    if (!normalized) return;
+    if (PROMO_CODES[normalized]) {
+      setAppliedPromo({ code: normalized, percent: PROMO_CODES[normalized] });
+      toast({
+        title: `Promo Code ${normalized} Applied`,
+        description: `You saved ${PROMO_CODES[normalized]}% on your pass subtotal.`,
+      });
+    } else {
+      setAppliedPromo(null);
+      toast({
+        title: 'Invalid Promo Code',
+        description: 'Try WELCOME10, EVENTIFY15, or EARLYBIRD20 for active discounts.',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const tierMultiplier = ticketTier === 'VIP' ? 1.5 : ticketTier === 'GROUP' && seatCount >= 3 ? 0.9 : 1;
+  const baseSubtotal = Math.round((evt.ticketPrice || 0) * seatCount * tierMultiplier);
+  const discountAmount = appliedPromo ? Math.round((baseSubtotal * appliedPromo.percent) / 100) : 0;
+  const finalTotal = Math.max(0, baseSubtotal - discountAmount);
+
   const executeBooking = async () => {
+    const tierNote = `[Tier: ${ticketTier}${appliedPromo ? ` | Promo: ${appliedPromo.code} -${appliedPromo.percent}%` : ''}]`;
+    const mergedNotes = bookingNotes.trim() ? `${tierNote} ${bookingNotes.trim()}` : tierNote;
+
     try {
       const res = await createBooking.mutateAsync({
         eventId,
         seatCount,
         paymentMethod,
-        notes: bookingNotes || undefined,
+        notes: mergedNotes,
       });
 
       if (res.success && res.data) {
@@ -480,6 +518,14 @@ export default function EventDetails() {
                   <div>
                     <p className="text-[10px] uppercase font-bold text-slate-500">Venue</p>
                     <p className="text-sm font-semibold text-slate-200">{evt.location}</p>
+                    <a
+                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(evt.location)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-400 hover:text-indigo-300 mt-1"
+                    >
+                      Open in Google Maps <ExternalLink className="w-3 h-3" />
+                    </a>
                   </div>
                 </div>
                 <div className="flex gap-3">
@@ -543,6 +589,69 @@ export default function EventDetails() {
             </div>
 
             <div className="flex flex-col gap-2">
+              <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Pass Tier</label>
+              <div className="grid grid-cols-3 gap-2">
+                {([
+                  { id: 'STANDARD', label: 'Standard', note: 'Regular entry' },
+                  { id: 'VIP', label: 'VIP Priority', note: '+50% Front row' },
+                  { id: 'GROUP', label: 'Group (3+)', note: '10% off 3+ seats' },
+                ] as const).map((tier) => (
+                  <button
+                    key={tier.id}
+                    type="button"
+                    onClick={() => {
+                      setTicketTier(tier.id);
+                      if (tier.id === 'GROUP' && seatCount < 3 && evt.availableSeats >= 3) {
+                        setSeatCount(3);
+                      }
+                    }}
+                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                      ticketTier === tier.id
+                        ? 'bg-indigo-500/20 border-indigo-400 text-white'
+                        : 'bg-slate-950/70 border-white/10 text-slate-400 hover:border-white/20'
+                    }`}
+                  >
+                    <p className="text-xs font-bold flex items-center gap-1">
+                      {tier.id === 'VIP' && <Sparkles className="w-3 h-3 text-amber-400" />}
+                      {tier.label}
+                    </p>
+                    <p className="text-[10px] text-slate-400 mt-0.5">{tier.note}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {evt.ticketPrice > 0 && (
+              <div className="flex flex-col gap-2">
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
+                  <span>Promo Code</span>
+                  <span className="text-[10px] font-medium text-indigo-400 normal-case">Try: WELCOME10</span>
+                </label>
+                <div className="flex gap-2">
+                  <Input
+                    value={promoCodeInput}
+                    onChange={(e) => setPromoCodeInput(e.target.value)}
+                    placeholder="Enter discount code..."
+                    className="bg-slate-950 border-white/10 text-white uppercase text-xs h-10"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={applyPromoCode}
+                    className="border-white/10 hover:bg-indigo-500/20 hover:text-indigo-300 text-slate-200 h-10 px-4 text-xs font-bold cursor-pointer"
+                  >
+                    <Tag className="w-3.5 h-3.5 mr-1.5" /> Apply
+                  </Button>
+                </div>
+                {appliedPromo && (
+                  <p className="text-xs text-emerald-400 font-semibold flex items-center gap-1">
+                    <Check className="w-3.5 h-3.5" /> Code {appliedPromo.code} applied (-{appliedPromo.percent}%)
+                  </p>
+                )}
+              </div>
+            )}
+
+            <div className="flex flex-col gap-2">
               <label className="text-xs font-bold text-slate-400 uppercase tracking-wider">Payment Method</label>
               <Select value={paymentMethod} onValueChange={(val) => setPaymentMethod(val ?? 'CARD')}>
                 <SelectTrigger className="bg-slate-950 border-white/5 text-white">
@@ -566,11 +675,19 @@ export default function EventDetails() {
               />
             </div>
 
-            <div className="flex justify-between items-center p-4 bg-slate-950/60 border border-white/5 rounded-xl">
-              <span className="font-semibold text-sm">Total Amount:</span>
-              <span className="text-2xl font-extrabold text-pink-500">
-                {evt.ticketPrice > 0 ? `${new Intl.NumberFormat('en-BD', { style: 'currency', currency: 'BDT', minimumFractionDigits: 0 }).format(evt.ticketPrice * seatCount)}` : 'Free Entry'}
-              </span>
+            <div className="flex flex-col gap-1.5 p-4 bg-slate-950/60 border border-white/5 rounded-xl">
+              {discountAmount > 0 && (
+                <div className="flex justify-between items-center text-xs text-emerald-400">
+                  <span>Promo Discount ({appliedPromo?.code}):</span>
+                  <span>- {new Intl.NumberFormat('en-BD', { style: 'currency', currency: 'BDT', minimumFractionDigits: 0 }).format(discountAmount)}</span>
+                </div>
+              )}
+              <div className="flex justify-between items-center">
+                <span className="font-semibold text-sm">Total Amount:</span>
+                <span className="text-2xl font-extrabold text-pink-500">
+                  {evt.ticketPrice > 0 ? `${new Intl.NumberFormat('en-BD', { style: 'currency', currency: 'BDT', minimumFractionDigits: 0 }).format(finalTotal)}` : 'Free Entry'}
+                </span>
+              </div>
             </div>
 
           </div>
